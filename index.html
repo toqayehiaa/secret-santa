@@ -152,10 +152,11 @@ label{display:block;font-size:15px}[hidden]{display:none!important}
 <style>
 .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px;align-items:center}
 .vin{width:min(100%,380px);aspect-ratio:1;margin:auto;border-radius:50%;border:4px solid var(--ink);background:radial-gradient(circle,#3a2530 0 2.500%,#fffaf1 3% 5%,#e58ca6 5.500% 32%,#3a2530 32.500% 33.500%,transparent 34%),repeating-radial-gradient(circle,#2b2027 0 5px,#3f3039 6px 7px);display:grid;place-items:center;box-shadow:8px 9px 0 #a8506f55}
+.vin i{display:grid;place-items:center;width:100%;height:100%;font-style:normal}.vin.spin i{animation:spin 4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .vin span{font:400 24px/1 var(--script);margin-top:-19%}
-#list{list-style:none;margin:0;padding:0}#list li{display:flex;justify-content:space-between;gap:16px;padding:12px 0 8px;border-bottom:2px solid #d9a2b4}#list li span+span{text-align:end;color:#8b4560}
+#list{list-style:none;margin:0;padding:0}#list button{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:46px;padding:12px 8px 8px;background:none;border:0;border-bottom:2px solid #d9a2b4;text-align:start}#list span+span{text-align:end;color:#8b4560}#list button:hover{background:#fbdde6}#list [aria-pressed=true]{background:#fbd0dc}
 </style>
-<section class="page" id="songs" hidden><header></header><div class="in sg"><div class="vin" aria-hidden="true"><span>side a</span></div><div class="card"><ul id="list"></ul></div></div></section>
+<section class="page" id="songs" hidden><header></header><div class="in sg"><div class="vin" id="vin" aria-hidden="true"><i><span>side a</span></i></div><div class="card"><ul id="list"></ul><div id="spw" style="min-height:152px;margin-top:20px"><div id="sp"></div></div><p style="font-size:15px;margin-top:10px">Pick a song to play it. For the full song, log in to Spotify in this browser and press play in the Spotify player.</p></div></div></section>
 
 <!-- NOTE -->
 <style>
@@ -241,7 +242,14 @@ const prefill=()=>{if(st)for(const[i,k]of[['pp','players'],['pb','budget'],['pd'
 $('planbox').ontoggle=()=>{if($('planbox').open)prefill()};
 $('planf').onsubmit=e=>{e.preventDefault();busy(e.target,'pm',async()=>{const n=$('pn').value,w=$('ps').value;st=await call('santa_set_plan',{p_name:n,p_word:w,p_players:+$('pp').value||null,p_budget:$('pb').value,p_day:$('pd').value,p_place:$('pw').value});me(n.trim(),w);show();return 'Saved for everyone.'})};
 
-$('list').innerHTML=[['All I Want for Christmas Is You','Mariah Carey'],['Last Christmas','Wham!'],['Santa Tell Me','Ariana Grande'],['Underneath the Tree','Kelly Clarkson'],['Feliz Navidad','José Feliciano'],['Wonderful Christmastime','Paul McCartney']].map(s=>`<li><span>${s[0]}</span><span>${s[1]}</span></li>`).join('');
+// songs: title, artist, Spotify track id. To change one, copy the id from its Spotify share link.
+const SONGS=[['All I Want for Christmas Is You','Mariah Carey','0bYg9bo50gSsH3LtXe2SQn'],['Last Christmas','Wham!','2FRnf9qhLbvw8fu4IBXx78'],['Santa Tell Me','Ariana Grande','0lizgQ7Qw35od7CYaoMBZb'],['Underneath the Tree','Kelly Clarkson','3YZE5qDV7u1ZD1gZc47ZeR'],['Feliz Navidad','José Feliciano','0oPdaY4dXtc3ZsaG17V972'],['Wonderful Christmastime','Paul McCartney','1SV1fxF65n9NhRHp3KlBuu']];
+$('list').innerHTML=SONGS.map((s,i)=>`<li><button data-i="${i}" aria-pressed="false"><span>${s[0]}</span><span>${s[1]}</span></button></li>`).join('');
+let sp=null,spOn=false,spPlain=false,cur=0;
+const plain=()=>{spPlain=true;$('spw').innerHTML=`<iframe title="Spotify player" src="https://open.spotify.com/embed/track/${SONGS[cur][2]}" width="100%" height="152" style="border:0" allow="autoplay; encrypted-media; fullscreen"></iframe>`};
+const player=()=>{if(spOn)return;spOn=true;window.onSpotifyIframeApiReady=A=>A.createController($('sp'),{uri:'spotify:track:'+SONGS[cur][2],width:'100%',height:152},c=>{sp=c;c.addListener('playback_update',e=>$('vin').classList.toggle('spin',!e.data.isPaused))});
+ const x=document.createElement('script');x.src='https://open.spotify.com/embed/iframe-api/v1';x.onerror=plain;document.head.append(x)};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;$('list').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(spPlain)plain();else if(sp){sp.loadUri('spotify:track:'+SONGS[cur][2]);sp.play()}};
 
 // note
 $('chips').innerHTML=['I picked this because ','You always make me laugh when ','Next year I hope you '].map(t=>`<button type="button">${t.trim()}…</button>`).join('');
@@ -259,11 +267,11 @@ const tick=()=>$('clock').textContent=new Date().toLocaleTimeString([],{hour:'nu
 const E=659.25,F=698.46,G=783.99,A=880,B=523.25,D=587.33;
 const T=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[B,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[B,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[B,4]];
 let ac=null,iv;const stop=()=>{clearInterval(iv);ac?.close();ac=null;$('prog').style.width=0;$('pi').setAttribute('d','M4 2v14l12-7Z');$('play').setAttribute('aria-label','Play a music box tune')};
-$('play').onclick=()=>{if(ac)return stop();try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{return}
+$('play').onclick=()=>{if(ac)return stop();sp?.pause();try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{return}
  const t0=ac.currentTime+.08;let t=t0;for(const[f,b]of T){for(const[m,v]of[[2,.13],[4,.035]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m/1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.15)}t+=b*.29}
  $('pi').setAttribute('d','M3 2h4v14H3zM11 2h4v14h-4z');$('play').setAttribute('aria-label','Stop the tune');iv=setInterval(()=>{const p=(ac.currentTime-t0)/(t-t0);$('prog').style.width=Math.max(0,p*100)+'%';if(p>1.05)stop()},150)};
 
-const route=()=>{const h=location.hash.slice(1);let v=h in TITLES?h:'desk';if(!ROOM&&['join','envelope','rules'].includes(v))v='room';if(ROOM&&!mine().p&&['desk','join','envelope','rules'].includes(v))v='gate';else if(v==='gate')v='desk';if(v==='room')recent();for(const k of['desk',...Object.keys(TITLES)])$(k).hidden=k!==v;load();fill();if(v!=='envelope')shut();scrollTo(0,0)};
+const route=()=>{const h=location.hash.slice(1);let v=h in TITLES?h:'desk';if(!ROOM&&['join','envelope','rules'].includes(v))v='room';if(ROOM&&!mine().p&&['desk','join','envelope','rules'].includes(v))v='gate';else if(v==='gate')v='desk';if(v==='room')recent();if(v==='songs')player();for(const k of['desk',...Object.keys(TITLES)])$(k).hidden=k!==v;load();fill();if(v!=='envelope')shut();scrollTo(0,0)};
 addEventListener('hashchange',route);
 try{Object.assign(S,JSON.parse(localStorage.getItem('santa3'))||{})}catch{}
 if(!ROOM){$('hello').textContent='make a room for your friends, or open the link they sent you.';$('cta').textContent='make a room';$('cta').href='#room'}
