@@ -126,7 +126,7 @@ label{display:block;font-size:15px}[hidden]{display:none!important}
 <svg class="fr" viewBox="0 0 420 270" preserveAspectRatio="none" aria-hidden="true"><g stroke="#3a2530" stroke-width="4" stroke-linejoin="round"><path d="M3 6 176 148 3 264Z" fill="#cf5468"/><path d="M417 6 244 148l173 116Z" fill="#cf5468"/><path d="M4 266 196 128q14-9 28 0l192 138Z" fill="#df7080"/></g><path d="M40 252q30-34 52-10t-16 10M380 252q-30-34-52-10t16 10M150 252q60-50 120 0" fill="none" stroke="#ffd9dc" stroke-width="3"/></svg>
 <svg class="bw" viewBox="0 0 120 80" aria-hidden="true"><use href="#bow"/></svg></div>
 <div class="card" id="lock"><form id="openf" class="fm"><label for="on">Your name<input id="on" maxlength="40" autocomplete="off"></label><label for="ow">Your secret word<input id="ow" type="password" maxlength="60" autocomplete="off"></label><div class="row"><button class="btn">open it</button></div><p class="msg" id="om" role="status"></p><p class="stat"></p></form></div>
-<div class="card" id="who" hidden><p><span id="gv"></span>, you're the Secret Santa for</p><p class="nm" id="rc" tabindex="-1"></p><dl id="det"></dl><div class="row" style="justify-content:center"><a class="btn" style="text-decoration:none" href="#ideas">find a gift</a><button class="btn alt" id="hide">quick, hide it</button></div></div>
+<div class="card" id="who" hidden><p><span id="gv"></span>, you're the Secret Santa for</p><p class="nm" id="rc" tabindex="-1"></p><dl id="det"></dl><div class="row" style="justify-content:center"><a class="btn" style="text-decoration:none" href="#note">write them a note</a><a class="btn alt" style="text-decoration:none" href="#ideas">find a gift</a><button class="btn alt" id="hide">quick, hide it</button></div><div id="nt"><h3>A note for you</h3><p id="ntx"></p></div></div>
 </div></section>
 
 <!-- IDEAS -->
@@ -161,9 +161,10 @@ label{display:block;font-size:15px}[hidden]{display:none!important}
 <!-- NOTE -->
 <style>
 #paper{width:100%;min-height:290px;border:0;border-radius:0;padding:0 4px;background:repeating-linear-gradient(transparent 0 33px,#e7b9c6 33px 34px);font:18px/34px var(--type);resize:vertical;background-attachment:local}
+#nto{font:400 34px/1.1 var(--script);color:#a92248;overflow-wrap:anywhere}#nt{border-top:2px dashed #c9849b;margin-top:22px;padding-top:18px}#nt h3{font:400 36px/1.1 var(--script);color:#a92248}#ntx{white-space:pre-line;overflow-wrap:anywhere;margin-top:8px}
 .chips button{min-height:44px;padding:8px 14px 5px;border:2px solid var(--ink);border-radius:22px;background:var(--cream)}
 </style>
-<section class="page" id="note" hidden><header></header><div class="in" style="max-width:720px"><div class="card" style="display:grid;gap:16px"><label for="paper">Write something kind to slip in with the gift. It stays in this browser until you copy it.</label><div class="row chips" id="chips"></div><textarea id="paper"></textarea><p style="font:400 34px/1.1 var(--script);text-align:end">your Secret Santa</p><div class="row"><button class="btn" id="cpn">copy my note</button><span class="msg" id="cpm" role="status"></span></div></div></div></section>
+<section class="page" id="note" hidden><header></header><div class="in" style="max-width:720px"><form class="card" id="nf" style="display:grid;gap:16px"><p>to <b id="nto">whoever is in your envelope</b></p><label for="paper">Only they can read this, in their envelope. It won't say who it's from.</label><div class="row chips" id="chips"></div><textarea id="paper" maxlength="1000"></textarea><p style="font:400 34px/1.1 var(--script);text-align:end">your Secret Santa</p><label for="nn">Your name, just to check it's you<input id="nn" maxlength="40" autocomplete="off"></label><label for="nw">Your secret word<input id="nw" type="password" maxlength="60" autocomplete="off"></label><div class="row"><button class="btn">send it secretly</button><button class="btn alt" type="button" id="cpn">copy my note</button></div><p class="msg" id="cpm" role="status"></p></form></div></section>
 
 <!-- JOIN -->
 <style>
@@ -190,12 +191,12 @@ label{display:block;font-size:15px}[hidden]{display:none!important}
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const TITLES={envelope:'My envelope',ideas:'Gift ideas',rules:'The rules',songs:'Songs to wrap to',note:'A secret note',join:'Join in',room:'Rooms',gate:'Knock knock'};
 for(const k in TITLES)$(k).querySelector('header').innerHTML=`<a class="back" href="#desk" aria-label="Back to the desktop"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M13 22Q0 13 2 7q3-8 11-1 8-7 11 1 2 6-11 15Z" fill="#ec86ae" stroke="#3a2530" stroke-width="2"/></svg></a><h2>${TITLES[k]}</h2>`;
-let S={rooms:{},ticks:[],note:''},st=null,word='';const ROOM=(new URLSearchParams(location.search).get('room')||'').toLowerCase().replace(/[^0-9a-f]/g,''),mine=()=>S.rooms[ROOM]||(S.rooms[ROOM]={t:'',n:'',p:''}),LINK=location.href.split(/[?#]/)[0]+'?room='+ROOM;
+let S={rooms:{},ticks:[],note:''},st=null,word='',got='';const ROOM=(new URLSearchParams(location.search).get('room')||'').toLowerCase().replace(/[^0-9a-f]/g,''),mine=()=>S.rooms[ROOM]||(S.rooms[ROOM]={t:'',n:'',p:''}),LINK=location.href.split(/[?#]/)[0]+'?room='+ROOM;
 const save=()=>{try{localStorage.setItem('santa3',JSON.stringify(S))}catch{}};
 const copy=async(t,ok,bad)=>{try{await navigator.clipboard.writeText(t);ok()}catch{bad()}};
 
 // the database
-const ERR={wrong_pass:"That's not the room password.",short_pass:'The room password needs at least 4 letters.',no_room:'This room doesn\'t exist. Check the link, or make a new room.',bad_title:'Give your group a name first.',no_name:"That name isn't in yet. Check the spelling, or join in first.",wrong_word:"That secret word doesn't match this name. If someone else has your name, add an initial to yours.",short_word:'Your secret word needs at least 4 letters.',bad_input:'Type your name first.',already_drawn:'The names are already drawn, so nobody can join or leave now.',bad_players:"That number needs to be at least 3, and not less than the people already in.",full:'There is no space for more rooms right now.'};
+const ERR={not_drawn:"The names aren't drawn yet, so there's nobody to send it to. Your note is saved here. Come back after the draw.",long_note:'That note is too long. Keep it under 1000 letters.',wrong_pass:"That's not the room password.",short_pass:'The room password needs at least 4 letters.',no_room:'This room doesn\'t exist. Check the link, or make a new room.',bad_title:'Give your group a name first.',no_name:"That name isn't in yet. Check the spelling, or join in first.",wrong_word:"That secret word doesn't match this name. If someone else has your name, add an initial to yours.",short_word:'Your secret word needs at least 4 letters.',bad_input:'Type your name first.',already_drawn:'The names are already drawn, so nobody can join or leave now.',bad_players:"That number needs to be at least 3, and not less than the people already in.",full:'There is no space for more rooms right now.'};
 async function call(fn,body={}){
  if(!SUPABASE_URL||!SUPABASE_KEY)throw Error("The database isn't connected yet. Add the two Supabase values at the top of index.html.");
  let q;try{q=await fetch(SUPABASE_URL.trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY.trim(),'Content-Type':'application/json'},body:JSON.stringify(fn==='santa_make'?body:{p_room:ROOM,...body})})}catch{throw Error("Can't reach the database. Check your internet and try again.")}
@@ -206,7 +207,7 @@ const show=()=>{if(!st)return;const n=left(),t=st.drawn?'Names are drawn. Go ope
  $('cta').textContent=st.drawn?'open my envelope':'join in';$('cta').href=st.drawn?'#envelope':'#join';$('hello').textContent=st.drawn?'names are drawn! someone is yours to spoil.':`someone in this group is yours to spoil. ${st.names.length} of ${st.players} in so far.`;
  $('rt').textContent=st.title;document.title=st.title+' · Secret Santa';if(mine().t!==st.title){mine().t=st.title;save()}$('leave').hidden=st.drawn;$('pp').disabled=st.drawn;facts()};
 const load=async()=>{if(!ROOM||!mine().p)return;try{const n=await call('santa_state',{p_pass:mine().p});if(JSON.stringify(n)!==JSON.stringify(st)){st=n;show()}}catch(e){if(e.message===ERR.wrong_pass){mine().p='';save();st=null;route();return}if(!st){document.querySelectorAll('.stat').forEach(x=>x.textContent=e.message);$('hello').textContent=e.message;$('cta').textContent='rooms';$('cta').href='#room'}}};
-const fill=()=>{for(const i of['jn','on','pn'])if(!$(i).value)$(i).value=ROOM?mine().n:'';for(const i of['ow','ps'])if(!$(i).value)$(i).value=word};
+const fill=()=>{for(const i of['jn','on','pn','nn'])if(!$(i).value)$(i).value=ROOM?mine().n:'';for(const i of['ow','ps','nw'])if(!$(i).value)$(i).value=word};
 const busy=async(form,msg,fn)=>{const b=form.querySelectorAll('button');b.forEach(x=>x.disabled=true);$(msg).textContent='one second';try{$(msg).textContent=await fn()||''}catch(e){$(msg).textContent=e.message}b.forEach(x=>x.disabled=false)};
 const me=(n,w)=>{mine().n=n;word=w;save();fill()};
 $('joinf').onsubmit=e=>{e.preventDefault();const n=$('jn').value.trim(),w=$('jw').value;busy(e.target,'jm',async()=>{const was=st?.names.some(x=>x.toLowerCase()===n.toLowerCase());st=await call('santa_join',{p_pass:mine().p,p_name:n,p_word:w,p_hint:$('jh').value});me(n,w);show();return was?'Your wish list is updated.':"You're in! Remember your secret word."})};
@@ -223,10 +224,11 @@ const recent=()=>{const a=Object.entries(S.rooms).filter(x=>x[1].t);$('mine').in
 // envelope
 const shut=()=>{$('env').classList.remove('open');$('who').hidden=true;$('lock').hidden=false;$('ltn').textContent='you'};
 $('openf').onsubmit=e=>{e.preventDefault();busy(e.target,'om',async()=>{const n=$('on').value,w=$('ow').value,o=await call('santa_open',{p_name:n,p_word:w});me(n.trim(),w);await load();if(!o.person)return "Your name is in, but the names aren't drawn yet.";
- $('ltn').textContent=o.name;$('gv').textContent=o.name;$('rc').textContent=o.person;
+ $('ltn').textContent=o.name;$('gv').textContent=o.name;$('rc').textContent=o.person;got=o.person;to();if(o.mine&&!$('paper').value)$('paper').value=o.mine;
+ $('ntx').textContent=o.note?o.note+'\n\nyour Secret Santa':'Nothing yet. Your Secret Santa might still be writing.';
  $('det').innerHTML=[['wish list',o.hint],['budget',st?.budget],['swap day',st?.day],['where',st?.place]].filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1]).replace(/https?:\/\/[^\s&]+(?:&#38;[^\s&]+){0,40}/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</dd>`).join('');
  $('env').classList.add('open');$('lock').hidden=true;$('who').hidden=false;$('rc').focus({preventScroll:true})})};
-$('hide').onclick=()=>{shut();$('ow').value='';word=''};
+$('hide').onclick=()=>{shut();for(const i of['ow','nw','ps'])$(i).value='';word=got='';to()};
 
 // ideas
 const C=['#fbd0dc','#cfe2f3','#fdf0bf','#dbe7bd'];
@@ -253,9 +255,11 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dat
 
 // note
 $('chips').innerHTML=['I picked this because ','You always make me laugh when ','Next year I hope you '].map(t=>`<button type="button">${t.trim()}…</button>`).join('');
-$('chips').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const t=$('paper');t.value+=(t.value&&!t.value.endsWith('\n')?'\n':'')+e.target.textContent.replace('…',' ');S.note=t.value;save();t.focus()};
-$('paper').oninput=e=>{S.note=e.target.value;save()};
-$('cpn').onclick=()=>copy(S.note+'\n\nyour Secret Santa',()=>$('cpm').textContent='copied',()=>{$('paper').select();$('cpm').textContent='press copy on your keyboard'});
+$('chips').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const t=$('paper');t.value+=(t.value&&!t.value.endsWith('\n')?'\n':'')+e.target.textContent.replace('…',' ');mine().d=t.value;save();t.focus()};
+$('paper').oninput=e=>{mine().d=e.target.value;save()};
+const to=()=>{$('nto').textContent=got||'whoever is in your envelope'};
+$('nf').onsubmit=e=>{e.preventDefault();busy(e.target,'cpm',async()=>{const n=$('nn').value,w=$('nw').value,x=$('paper').value.trim(),o=await call('santa_note',{p_name:n,p_word:w,p_note:x});me(n.trim(),w);got=o.person;to();return x?`Sent. ${got} will find it in their envelope, with no name on it. Change it and send again any time.`:'Your note is empty now, so nothing will show.'})};
+$('cpn').onclick=()=>copy($('paper').value+'\n\nyour Secret Santa',()=>$('cpm').textContent='copied',()=>{$('paper').select();$('cpm').textContent='press copy on your keyboard'});
 
 // desktop details
 const L=['#d34d60','#e9bd62','#8db56a','#7fb2dc','#ec86ae'];
@@ -271,10 +275,10 @@ $('play').onclick=()=>{if(ac)return stop();sp?.pause();try{ac=new(window.AudioCo
  const t0=ac.currentTime+.08;let t=t0;for(const[f,b]of T){for(const[m,v]of[[2,.13],[4,.035]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m/1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.15)}t+=b*.29}
  $('pi').setAttribute('d','M3 2h4v14H3zM11 2h4v14h-4z');$('play').setAttribute('aria-label','Stop the tune');iv=setInterval(()=>{const p=(ac.currentTime-t0)/(t-t0);$('prog').style.width=Math.max(0,p*100)+'%';if(p>1.05)stop()},150)};
 
-const route=()=>{const h=location.hash.slice(1);let v=h in TITLES?h:'desk';if(!ROOM&&['join','envelope','rules'].includes(v))v='room';if(ROOM&&!mine().p&&['desk','join','envelope','rules'].includes(v))v='gate';else if(v==='gate')v='desk';if(v==='room')recent();if(v==='songs')player();for(const k of['desk',...Object.keys(TITLES)])$(k).hidden=k!==v;load();fill();if(v!=='envelope')shut();scrollTo(0,0)};
+const route=()=>{const h=location.hash.slice(1);let v=h in TITLES?h:'desk';if(!ROOM&&['join','envelope','rules','note'].includes(v))v='room';if(ROOM&&!mine().p&&['desk','join','envelope','rules','note'].includes(v))v='gate';else if(v==='gate')v='desk';if(v==='room')recent();if(v==='songs')player();for(const k of['desk',...Object.keys(TITLES)])$(k).hidden=k!==v;load();fill();if(v!=='envelope')shut();scrollTo(0,0)};
 addEventListener('hashchange',route);
 try{Object.assign(S,JSON.parse(localStorage.getItem('santa3'))||{})}catch{}
 if(!ROOM){$('hello').textContent='make a room for your friends, or open the link they sent you.';$('cta').textContent='make a room';$('cta').href='#room'}
-ticks();facts();$('paper').value=S.note;route();
+ticks();facts();$('paper').value=ROOM?mine().d??S.note:'';route();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},5000);
 }</script></body></html>
